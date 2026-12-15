@@ -2,6 +2,7 @@
 # NPDA class: stores sigma, q, f, and the stack (starting with Z0), and exposes DeltaHat(String), which calls the search in simulation.py.
 
 from copy import deepcopy
+from simulation import simulate
 
 class NPDA:
     # constructor: states, final state names, input symbols, initial stack symbol\
@@ -17,8 +18,8 @@ class NPDA:
         return state.name in self.f or stack == []
 
     # TODO (Toney): DeltaHat(self, string), returns True if at least one path accepts
-    def DeltaHat(self, string):
-        pass    
+    def DeltaHat(self, string, trace=None):
+        return simulate(self, string, trace)  
 
     # thin wrapper around DeltaHat (optional for readability, accepts(inp) vs DeltaHat(inp))
     def accepts(self, string):
