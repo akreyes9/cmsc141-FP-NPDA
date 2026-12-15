@@ -15,7 +15,7 @@ class NPDA:
 
     # accepts if the state is final OR the stack is empty
     def is_accepting(self, state, stack):
-        return state.name in self.f or stack == []
+        return state.name in self.f or not stack
 
     # TODO (Toney): DeltaHat(self, string), returns True if at least one path accepts
     def DeltaHat(self, string, trace=None):

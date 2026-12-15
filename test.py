@@ -5,22 +5,16 @@ from state import State, EPSILON
 from npda import NPDA
 from stack_ops import push, pop, peek
 
-# counters for the final summary: tests that matched, didn't match, or couldn't run yet
+# counters for the final summary: tests that matched or didn't match
 passed = 0
 failed = 0
-skipped = 0
 
 # compares the actual result to the expected one and prints the outcome
 def check(label, actual, expected):
     # "global" lets this function change the counters defined outside it
-    global passed, failed, skipped
-    # DeltaHat currently returns None (it's just "pass"), so we treat None as "not implemented yet"
-    if actual is None:
-        # count it as skipped instead of failed, since it isn't a real wrong answer
-        skipped += 1
-        print("SKIP", label, "(DeltaHat not implemented yet)")
+    global passed, failed
     # the code produced exactly what we expected
-    elif actual == expected:
+    if actual == expected:
         passed += 1
         print("PASS", label)
     # the code produced something different, so show both values to help debugging
@@ -107,7 +101,7 @@ check("sigma", m.sigma, ["a", "b"])
 # a new NPDA's stack should start with just Z0
 check("initial stack", m.stack, ["Z"])
 
-# is_accepting currently means "final state OR empty stack", so these four cases cover every combination
+# is_accepting means "final state OR empty stack", so these four cases cover every combination
 # q2 is final, so True even though the stack isn't empty
 check("final state, stack not empty", m.is_accepting(q2, ["Z"]), True)
 # q0 isn't final and the stack isn't empty, so False
@@ -117,7 +111,7 @@ check("not final, stack empty", m.is_accepting(q0, []), True)
 # both conditions hold, so True
 check("final state, stack empty", m.is_accepting(q2, []), True)
 
-# ---------- 4. a^n b^n through DeltaHat (needs B's code) ----------
+# ---------- 4. a^n b^n through DeltaHat ----------
 # each entry is (input string, should the machine accept it?)
 tests = [
     # strings in a^n b^n (equal a's then b's, n >= 1) should be accepted
@@ -133,11 +127,42 @@ tests = [
 ]
 # loop over every test string and its expected answer
 for string, expected in tests:
-    # run the string through DeltaHat (None until Toney's code is added) and compare to the expected result
+    # run the string through DeltaHat and compare to the expected result
     check("DeltaHat '" + string + "'", m.DeltaHat(string), expected)
+
+# ---------- 5. even-length palindromes (real nondeterminism) ----------
+# p0 pushes the first half, p1 matches the second half, p2 is final
+p0, p1, p2 = State("p0"), State("p1"), State("p2")
+p0.setNext({
+    # push every symbol read (the first character pushed ends up under the next one)
+    ("0", "Z"): [(p0, "0Z")], ("1", "Z"): [(p0, "1Z")],
+    ("0", "0"): [(p0, "00")], ("0", "1"): [(p0, "01")],
+    ("1", "0"): [(p0, "10")], ("1", "1"): [(p0, "11")],
+    # guess the middle of the string: switch to matching without reading input
+    (EPSILON, "Z"): [(p1, "Z")],
+    (EPSILON, "0"): [(p1, "0")],
+    (EPSILON, "1"): [(p1, "1")],
+})
+p1.setNext({
+    # each symbol must match the top of the stack, which is then popped
+    ("0", "0"): [(p1, "")], ("1", "1"): [(p1, "")],
+    # only Z left means everything matched, so go to the final state
+    (EPSILON, "Z"): [(p2, "Z")],
+})
+pal = NPDA([p0, p1, p2], ["p2"], ["0", "1"], "Z")
+
+palindrome_tests = [
+    ("", True), ("00", True), ("0110", True), ("1001", True),
+    ("01", False), ("011", False), ("0100", False),
+]
+for string, expected in palindrome_tests:
+    check("palindrome '" + string + "'", pal.DeltaHat(string), expected)
+
+# a symbol outside sigma should be rejected right away
+check("symbol outside sigma", m.DeltaHat("abc"), False)
 
 # ---------- summary ----------
 # print a blank line to separate the summary from the test output
 print()
-# show how many tests passed, failed, and were skipped
-print("passed:", passed, "failed:", failed, "skipped:", skipped)
+# show how many tests passed and failed
+print("passed:", passed, "failed:", failed)
