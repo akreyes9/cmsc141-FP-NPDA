@@ -8,8 +8,9 @@ from stack_ops import push, pop, peek
 
 def simulate(machine, string, trace=None, limit=100000):
     # Reject if the input contains a symbol outside the alphabet
-    if any(symbol not in machine.sigma for symbol in string):
-        return False
+    for symbol in string:
+        if symbol not in machine.sigma:
+            return False
 
     # Initialize the starting configuration
     # (the stack is stored as a tuple so configurations are hashable;
@@ -23,9 +24,9 @@ def simulate(machine, string, trace=None, limit=100000):
         state, position, stack = pending.popleft()
 
         # Accept if all input is consumed and the acceptance condition is met
-        if position == len(string) and machine.is_accepting(state, stack):
+        if position == len(string) and machine.is_accepting(state):
             if trace:
-                trace(f"Accept at {state.name}, input exhausted, stack={stack}")
+                trace(f"Accept at {state.name}, stack={stack}")
             return True
 
         # The transition table is keyed by (symbol, stack_top)

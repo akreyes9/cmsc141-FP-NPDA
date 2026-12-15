@@ -14,7 +14,7 @@ class NPDA:
         self.stack = [Z0]               # stack starts with only Z0
 
     # accepts if the state is final OR the stack is empty
-    def is_accepting(self, state, stack):
+    def is_accepting(self, state):
         return state.name in self.f
 
     # TODO (Toney): DeltaHat(self, string), returns True if at least one path accepts
