@@ -28,10 +28,6 @@ def simulate(machine, string, trace=None, limit=100000):
                 trace(f"Accept at {state.name}, input exhausted, stack={stack}")
             return True
 
-        # An empty stack has no top symbol, so no transition can be taken
-        if not stack:
-            continue
-
         # The transition table is keyed by (symbol, stack_top)
         top = peek(stack)
 
@@ -43,8 +39,14 @@ def simulate(machine, string, trace=None, limit=100000):
             symbols.append(string[position])
 
         for symbol in symbols:
-            # Explore every valid transition with its own updated stack
-            for target, to_push in state.delta(symbol, top):
+            # Get the list of possible moves for this symbol and stack top
+            moves = state.delta(symbol, top)
+
+            # Try each move one by one (each move is a branch)
+            for move in moves:
+                # A move is a pair: (next state, symbols to push)
+                target = move[0]
+                to_push = move[1]
 
                 # Apply the stack operation on a copy: pop the top, then push
                 new_stack = list(stack)
@@ -56,10 +58,10 @@ def simulate(machine, string, trace=None, limit=100000):
                 following = position + len(symbol)
                 config = (target, following, updated)
 
-                # Display the transition if tracing is enabled
+                # Display the transition in δ(state, symbol, top) = (next state, push) form
                 if trace:
-                    trace(f"{state.name} {stack} --{symbol or 'ε'}--> "
-                          f"{target.name} {updated}, unread={string[following:]!r}")
+                    trace(f"δ({state.name}, {symbol or 'ε'}, {top}) = "
+                          f"({target.name}, {to_push or 'ε'}), unread={string[following:]}")
 
                 # Skip repeated configurations to prevent epsilon cycles
                 if config in seen:

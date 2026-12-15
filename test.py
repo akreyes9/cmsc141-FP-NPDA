@@ -19,33 +19,41 @@ def run_string(machine, string):
         print("Not accept")
     print()
 
-# ---------- a^n b^n machine ----------
-q0, q1, q2 = State("q0"), State("q1"), State("q2")
-q0.setNext({("a", "Z"): [(q0, "AZ")], ("a", "A"): [(q0, "AA")], ("b", "A"): [(q1, "")]})
-q1.setNext({("b", "A"): [(q1, "")], (EPSILON, "Z"): [(q2, "Z")]})
-m = NPDA([q0, q1, q2], ["q2"], ["a", "b"], "Z")
+# ---------- palindrome machine ----------
+p0, p1, pf = State("p0"), State("p1"), State("pf")
 
-print("a^n b^n:")
-for string in ["ab", "aabb", "aaabbb", "a", "abb", "ba", "aab", ""]:
-    run_string(m, string)
-
-# ---------- even-length palindromes (real nondeterminism) ----------
-p0, p1, p2 = State("p0"), State("p1"), State("p2")
+# p0: first half of the string
 p0.setNext({
-    ("0", "Z"): [(p0, "0Z")], ("1", "Z"): [(p0, "1Z")],
-    ("0", "0"): [(p0, "00")], ("0", "1"): [(p0, "01")],
-    ("1", "0"): [(p0, "10")], ("1", "1"): [(p0, "11")],
-    (EPSILON, "Z"): [(p1, "Z")], (EPSILON, "0"): [(p1, "0")], (EPSILON, "1"): [(p1, "1")],
+    # (symbol, stack top): [(next state, what to push), ...]
+    # first symbol: stack it, or guess the string has odd length and it's the middle
+    ("0", "Z"): [(p0, "XZ"),   # keep stacking
+                 (p1, "Z")],   # guess: odd length, this 0 is the middle
+    ("1", "Z"): [(p0, "YZ"),
+                 (p1, "Z")],
+
+    # later symbols: keep stacking, or guess where the second half starts
+    ("0", "X"): [(p0, "XX"),   # keep stacking
+                 (p1, "X"),    # guess: odd length, this 0 is the middle
+                 (p1, "")],    # guess: even length, this 0 starts the second half, pop X
+    ("0", "Y"): [(p0, "XY"),
+                 (p1, "Y")],   # guess: odd length, this 0 is the middle
+    ("1", "X"): [(p0, "YX"),
+                 (p1, "X")],   # guess: odd length, this 1 is the middle
+    ("1", "Y"): [(p0, "YY"),
+                 (p1, "Y"),    # guess: odd length, this 1 is the middle
+                 (p1, "")],    # guess: even length, this 1 starts the second half, pop Y
 })
-p1.setNext({("0", "0"): [(p1, "")], ("1", "1"): [(p1, "")], (EPSILON, "Z"): [(p2, "Z")]})
-pal = NPDA([p0, p1, p2], ["p2"], ["0", "1"], "Z")
+
+# p1: second half, match in reverse
+p1.setNext({
+    ("0", "X"): [(p1, "")],        # 0 matches X, pop
+    ("1", "Y"): [(p1, "")],        # 1 matches Y, pop
+    (EPSILON, "Z"): [(pf, "Z")],   # all matched, go to the final state
+})
+
+pal = NPDA([p0, p1, pf], ["pf"], ["0", "1"], "Z")
 
 print()
-print("even-length palindromes:")
-for string in ["", "00", "0110", "1001", "01", "011", "0100"]:
+for string in ["", "00", "0110", "1001", "0", "010", "10101", "01", "011", "0100"]:
     run_string(pal, string)
 
-# a symbol outside sigma should print Not accept
-print()
-print("symbol outside sigma:")
-run_string(m, "abc")
