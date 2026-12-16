@@ -26,7 +26,7 @@ def simulate(machine, string, trace=None, limit=100000):
         # Accept if all input is consumed and the acceptance condition is met
         if position == len(string) and machine.is_accepting(state):
             if trace:
-                trace(f"Accept at {state.name}, stack={stack}")
+                trace(f"Accept at {state.name}, stack={list(stack)}")
             return True
 
         # The transition table is keyed by (symbol, stack_top)
